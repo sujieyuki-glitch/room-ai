@@ -14,7 +14,7 @@ Room AI is a bilingual room-makeover studio built with Next.js, FastAPI, and Lan
 docker compose -f deploy/compose.yaml up --build
 ```
 
-打开 http://127.0.0.1:3000。
+打开[本地工作台](http://127.0.0.1:3000/)。
 
 ### 本地开发（Windows PowerShell）
 
@@ -36,7 +36,7 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-前端地址为 http://127.0.0.1:3000，FastAPI 文档位于 http://127.0.0.1:8000/docs。
+本地启动后可访问[工作台](http://127.0.0.1:3000/)和 [FastAPI 文档](http://127.0.0.1:8000/docs)。
 
 ## 架构和实现
 
@@ -46,7 +46,7 @@ npm --prefix frontend run dev
 - **可选扩展** — pgvector 提供设计笔记检索，FastMCP 提供商品搜索入口，检索脚本报告 Recall@4、MRR@4 和平均耗时。
 - **持久化** — 项目、消息、审批和图片保存在本地文件中，运行事件以 JSONL 格式保存。
 
-查阅[架构](docs/architecture.md)和[真实模型、RAG、MCP、评测配置](docs/usage.md)。在本地启用真实模型时，将 [`.env.example`](.env.example) 复制为 `.env.local`，并填写模型配置。仓库提供的示例文件保留为空值。
+查阅[架构](docs/architecture.md)和[真实模型、RAG、MCP、评测配置](docs/usage.md)。在本地启用真实模型时，将 [`.env.example`](.env.example) 复制为 `.env.local`，并填写模型配置。示例中的 API 密钥字段为空。
 
 ## 验证
 
