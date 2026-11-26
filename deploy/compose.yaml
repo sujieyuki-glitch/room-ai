@@ -1,0 +1,34 @@
+services:
+  api:
+    build: ../backend
+    environment:
+      ROOM_AI_MODE: ${ROOM_AI_MODE:-mock}
+      ROOM_AI_DATA_DIR: /data
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      ROOM_AI_KNOWLEDGE_DSN: ${ROOM_AI_KNOWLEDGE_DSN:-}
+      ROOM_AI_CATALOG_TRANSPORT: ${ROOM_AI_CATALOG_TRANSPORT:-http}
+    volumes:
+      - room-ai-data:/data
+  studio:
+    build:
+      context: ../frontend
+      args:
+        ROOM_AI_API_URL: http://api:8000
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:3000:3000"
+  knowledge:
+    profiles: ["knowledge"]
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: room_ai
+      POSTGRES_USER: room_ai
+      POSTGRES_PASSWORD: ${ROOM_AI_POSTGRES_PASSWORD:-local-dev-only}
+    volumes:
+      - room-ai-knowledge:/var/lib/postgresql/data
+volumes:
+  room-ai-data:
+  room-ai-knowledge:

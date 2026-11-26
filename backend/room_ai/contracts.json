@@ -1,0 +1,952 @@
+{
+  "tools": [
+    {
+      "type": "function",
+      "name": "analyze_room",
+      "description": "Analyze the uploaded room photos with vision and build a structured room profile (furniture, architecture, colours, lighting, bed size, constraints, opportunities) plus questions about uncertain observations. Overwrites the previous analysis but keeps details the user already confirmed.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "focus": {
+            "description": "anything specific to look for, e.g. a user correction to re-check",
+            "type": "string"
+          }
+        }
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "get_preferences",
+      "description": "Retrieve the user's persisted design preferences (likes, dislikes, notes learned across sessions and projects) and the current brief.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "update_project",
+      "description": "Persist project state and decisions: brief fields (style, colours, budget, rental, keep-list, must-haves, avoid), room corrections (bed size, dimensions, lamp surfaces, which furniture stays, answers to room questions, confirming the room), learned user preferences, and a decision log entry.\nRelaxing a user constraint (raising the budget, dropping rental, removing a keep or must-have item) requires either userQuote — a verbatim excerpt of the user's latest message requesting it — or the user's approval via ask_user.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "brief": {
+            "type": "object",
+            "properties": {
+              "roomType": {
+                "description": "the space the user wants designed; set it once they confirm",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "bedroom",
+                      "living_room",
+                      "dining",
+                      "living_dining",
+                      "bathroom",
+                      "other"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "functions": {
+                "description": "what the user wants the space to do, e.g. Relax, Dine, Work",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "style": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "description": {
+                "type": "string"
+              },
+              "colors": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "avoid": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "budget": {
+                "description": "null = no budget limit",
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "intensity": {
+                "type": "string",
+                "enum": [
+                  "refresh",
+                  "restyle",
+                  "redesign"
+                ]
+              },
+              "rental": {
+                "type": "boolean"
+              },
+              "keep": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "mustHave": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "room": {
+            "type": "object",
+            "properties": {
+              "bedSize": {
+                "type": "string",
+                "enum": [
+                  "twin",
+                  "full",
+                  "queen",
+                  "king",
+                  "unknown"
+                ]
+              },
+              "widthCm": {
+                "type": "number"
+              },
+              "lengthCm": {
+                "type": "number"
+              },
+              "lampSurfaces": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "furnitureKeep": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "keep": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "keep"
+                  ]
+                }
+              },
+              "answers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "questionId": {
+                      "type": "string"
+                    },
+                    "answer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "questionId",
+                    "answer"
+                  ]
+                }
+              },
+              "confirmed": {
+                "type": "boolean"
+              }
+            }
+          },
+          "preferences": {
+            "type": "object",
+            "properties": {
+              "addLikes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "addDislikes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "addNotes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "decision": {
+            "description": "one-line record of a design decision and why",
+            "type": "string"
+          },
+          "userQuote": {
+            "type": "string"
+          }
+        }
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "generate_design_plan",
+      "description": "Act as the interior designer: study the photos and create distinct, inspiring design concepts at the brief's intensity (refresh / restyle / redesign) — layout, focal point, every piece, lighting, walls, styling, palette, prioritized moves and an image prompt. Use count=1 with guidance to revise the current concept (e.g. 'keep Window Nest but warmer').",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "default": 2,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "guidance": {
+            "description": "revision request or angle to explore",
+            "type": "string"
+          }
+        }
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "select_direction",
+      "description": "Select the design direction to execute. Do this when the user picks one, or when they delegated the choice to you. Switching away from a direction whose render the user marked as chosen needs userQuote (verbatim from the user's message) or approval.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "directionId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "userQuote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "directionId",
+          "reason"
+        ]
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "search_products",
+      "description": "Search real retail products (mainland IKEA China, live prices in CNY) and add them to the project catalog. One query per category; use plain retail terms ('盖毯', '长绒地毯', '亚麻被套'). Returns counts and samples; empty results mean you should broaden or rephrase.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "queries": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "duvet_cover",
+                    "fitted_sheet",
+                    "bedspread",
+                    "throw",
+                    "cushion",
+                    "cushion_cover",
+                    "faux_fur",
+                    "rug",
+                    "table_lamp",
+                    "floor_lamp",
+                    "bulb",
+                    "curtain",
+                    "wall_decor",
+                    "plant",
+                    "storage",
+                    "headboard",
+                    "bed_frame",
+                    "nightstand",
+                    "side_table",
+                    "dresser",
+                    "shelf",
+                    "bench",
+                    "mirror",
+                    "curtain_rod",
+                    "wall_light",
+                    "sofa",
+                    "armchair",
+                    "coffee_table",
+                    "media_unit",
+                    "dining_table",
+                    "dining_chair",
+                    "sideboard",
+                    "pendant_light",
+                    "shower_curtain",
+                    "bath_mat",
+                    "towels",
+                    "bath_storage",
+                    "other"
+                  ]
+                },
+                "query": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "category",
+                "query"
+              ]
+            }
+          }
+        },
+        "required": [
+          "queries"
+        ]
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "compare_products",
+      "description": "Rank catalog products for the selected design direction, for one or more categories at once (scored in parallel). Hard filters run in code (bed-size fit for bedding, price within budget); aesthetic fit is scored by looking at the actual product photos (catches patterns/colours that names hide). Returns a ranked shortlist per category.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "duvet_cover",
+                "fitted_sheet",
+                "bedspread",
+                "throw",
+                "cushion",
+                "cushion_cover",
+                "faux_fur",
+                "rug",
+                "table_lamp",
+                "floor_lamp",
+                "bulb",
+                "curtain",
+                "wall_decor",
+                "plant",
+                "storage",
+                "headboard",
+                "bed_frame",
+                "nightstand",
+                "side_table",
+                "dresser",
+                "shelf",
+                "bench",
+                "mirror",
+                "curtain_rod",
+                "wall_light",
+                "sofa",
+                "armchair",
+                "coffee_table",
+                "media_unit",
+                "dining_table",
+                "dining_chair",
+                "sideboard",
+                "pendant_light",
+                "shower_curtain",
+                "bath_mat",
+                "towels",
+                "bath_storage",
+                "other"
+              ]
+            }
+          },
+          "top": {
+            "default": 5,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          }
+        },
+        "required": [
+          "categories"
+        ]
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "render_concept",
+      "description": "Render the INSPIRATION image: the selected concept at full ambition in the client's real room. For redesigns or layout changes the room is first emptied (architecture only) and then furnished from scratch, so the design isn't anchored to the old furniture. This is the primary visual deliverable. Use revisionNote for client tweaks and fixInstructions to address a failed critique.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "photoId": {
+            "type": "string"
+          },
+          "revisionNote": {
+            "type": "string"
+          },
+          "fixInstructions": {
+            "type": "string"
+          }
+        }
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "optimize_budget",
+      "description": "Propose the shopping list (catalog product ids + qty + placement + impact) — the closest real products to the selected concept's pieces. Code validates it: budget, bed-size fit, bulb/lamp compatibility, lamp surfaces, must-haves, avoid-list. If invalid you get errors and cheaper alternatives — revise and call again. If valid it is saved with a category breakdown.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "maxItems": 25,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "productId": {
+                  "type": "string"
+                },
+                "qty": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "placement": {
+                  "type": "string"
+                },
+                "why": {
+                  "type": "string"
+                },
+                "impact": {
+                  "type": "string",
+                  "enum": [
+                    "high",
+                    "medium",
+                    "low"
+                  ]
+                }
+              },
+              "required": [
+                "productId",
+                "qty",
+                "placement",
+                "why",
+                "impact"
+              ]
+            }
+          },
+          "strategy": {
+            "type": "string",
+            "description": "one line: how the budget is being spent and why"
+          }
+        },
+        "required": [
+          "items",
+          "strategy"
+        ]
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "generate_room_image",
+      "description": "Render the SHOPPABLE image: the selected concept built from the exact products on the shopping list (product photos are passed as visual references), so the client sees what they can actually buy. A bonus on top of the inspiration render — do it after the shopping list is valid.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "photoId": {
+            "type": "string"
+          },
+          "revisionNote": {
+            "type": "string"
+          },
+          "fixInstructions": {
+            "type": "string"
+          }
+        }
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "critique_render",
+      "description": "Review a render (inspiration or shoppable) against the original photo and the brief using vision. Inspiration renders are judged on architecture preserved, design quality and brief fit; shoppable renders also on product fidelity. Pass/fail is decided in code. If it fails, re-render with the fixInstructions.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "renderId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "renderId"
+        ]
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "create_tasks",
+      "description": "Generate the ordered makeover checklist from the shopping list: prep (declutter, measure), purchase, setup, styling. Code guarantees every product has a purchase task, drops invalid dependencies and orders tasks so prerequisites come first. Keeps completion state for tasks that still exist.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": "string"
+          }
+        }
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "ask_user",
+      "description": "Ask the user something and pause until they answer: clarify uncertain room observations, let them choose between directions, or request approval for a gated action (pass the approvalKey from the tool that asked for it). Keep it to one clear question with 2-4 short options when possible.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "clarify",
+              "choice",
+              "approval"
+            ]
+          },
+          "question": {
+            "type": "string"
+          },
+          "options": {
+            "default": [],
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "approvalKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "question"
+        ]
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "finish",
+      "description": "End this turn with a short message for the user. Code runs a goal check on the project (room, brief, direction, valid shopping list within budget, up-to-date reviewed render, checklist). If you claim goalMet but the check finds gaps, you'll be asked to fix them or report them honestly via goalMet=false + remainingGaps.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "description": "what you did and what the user should look at next; warm, concise, 2-5 sentences. On autopilot, end with 'Assumptions I made:' and a short list."
+          },
+          "goalMet": {
+            "type": "boolean"
+          },
+          "remainingGaps": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "summary",
+          "goalMet"
+        ]
+      },
+      "strict": false
+    }
+  ],
+  "room": {
+    "type": "object",
+    "properties": {
+      "roomType": {
+        "default": "bedroom",
+        "type": "string",
+        "enum": [
+          "bedroom",
+          "living_room",
+          "dining",
+          "living_dining",
+          "bathroom",
+          "other"
+        ]
+      },
+      "functions": {
+        "default": [],
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "summary": {
+        "type": "string"
+      },
+      "dimensions": {
+        "type": "object",
+        "properties": {
+          "widthCm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lengthCm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "user",
+              "estimated"
+            ]
+          }
+        },
+        "required": [
+          "widthCm",
+          "lengthCm",
+          "source"
+        ]
+      },
+      "bedSize": {
+        "type": "string",
+        "enum": [
+          "twin",
+          "full",
+          "queen",
+          "king",
+          "unknown"
+        ]
+      },
+      "furniture": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "color": {
+              "type": "string"
+            },
+            "material": {
+              "type": "string"
+            },
+            "keep": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "color",
+            "material",
+            "keep"
+          ]
+        }
+      },
+      "architecture": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "personalItems": {
+        "default": [],
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "colors": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hex": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "hex"
+          ]
+        }
+      },
+      "lighting": {
+        "type": "object",
+        "properties": {
+          "natural": {
+            "type": "string"
+          },
+          "artificial": {
+            "type": "string"
+          },
+          "colorTemp": {
+            "type": "string",
+            "enum": [
+              "warm",
+              "neutral",
+              "cool",
+              "mixed"
+            ]
+          }
+        },
+        "required": [
+          "natural",
+          "artificial",
+          "colorTemp"
+        ]
+      },
+      "lampSurfaces": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "constraints": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "opportunities": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "questions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "question": {
+              "type": "string"
+            },
+            "options": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "answer": {
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "question"
+          ]
+        }
+      },
+      "confidence": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "confirmed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "summary",
+      "dimensions",
+      "bedSize",
+      "furniture",
+      "architecture",
+      "colors",
+      "lighting",
+      "lampSurfaces",
+      "constraints",
+      "opportunities",
+      "questions",
+      "confidence",
+      "confirmed"
+    ]
+  },
+  "direction": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "summary": {
+        "type": "string"
+      },
+      "palette": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "hex": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "hex"
+          ]
+        }
+      },
+      "materials": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "moves": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "impact": {
+              "type": "string",
+              "enum": [
+                "high",
+                "medium",
+                "low"
+              ]
+            },
+            "cost": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "rationale": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "impact",
+            "cost",
+            "rationale"
+          ]
+        }
+      },
+      "rationale": {
+        "type": "string"
+      },
+      "estimatedCost": {
+        "type": "number"
+      },
+      "layout": {
+        "default": "",
+        "type": "string"
+      },
+      "layoutChange": {
+        "default": false,
+        "type": "boolean"
+      },
+      "focalPoint": {
+        "default": "",
+        "type": "string"
+      },
+      "pieces": {
+        "default": [],
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "lighting": {
+        "default": "",
+        "type": "string"
+      },
+      "walls": {
+        "default": "",
+        "type": "string"
+      },
+      "styling": {
+        "default": "",
+        "type": "string"
+      },
+      "renderPrompt": {
+        "default": "",
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "summary",
+      "palette",
+      "materials",
+      "moves",
+      "rationale",
+      "estimatedCost"
+    ]
+  }
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "id": "walkway",
+    "topic": "general",
+    "en": {
+      "title": "Keep primary circulation clear",
+      "content": "Draw a continuous path between doors and everyday destinations before placing furniture. Check openings with doors and drawers extended. If the route is tight, choose shallower or movable pieces and verify dimensions on site."
+    },
+    "zh-CN": {
+      "title": "保留主要通行路线",
+      "content": "放置家具前，标出门口通往常用区域的连续路线。检查开门和拉开抽屉时是否受阻。通道狭窄时，优先选薄款或可移动家具，并现场核实尺寸。"
+    }
+  },
+  {
+    "id": "rental-light",
+    "topic": "general",
+    "en": {
+      "title": "Layer lighting without permanent alterations",
+      "content": "Pair ambient light with a plug-in floor or table lamp at the task location. An independently controlled reading lamp can brighten a seat without lighting the whole room. Keep cables against the wall and out of paths."
+    },
+    "zh-CN": {
+      "title": "免打孔的分层照明",
+      "content": "保留环境照明，在需要局部照明的位置加入插电式落地灯或台灯。可独立开关的阅读灯只照亮座位。电线沿墙走，避开通道。"
+    }
+  },
+  {
+    "id": "living-reading",
+    "topic": "living_room",
+    "en": {
+      "title": "Create a small reading corner",
+      "content": "Use one compact chair with a small side table and directional lamp. Position the chair to receive side light from the window without blocking the opening or access to blinds."
+    },
+    "zh-CN": {
+      "title": "布置小型阅读角",
+      "content": "用紧凑单椅、小边桌和定向阅读灯组合。让窗光从侧面照到座位，同时保留开窗和操作窗帘的空间。"
+    }
+  },
+  {
+    "id": "bedroom-layer",
+    "topic": "bedroom",
+    "en": {
+      "title": "Layer bedding around a stable palette",
+      "content": "Start with functional bedding sized for the mattress. Layer a washable coverlet and one accent throw. Keep loose textiles away from heaters and avoid obscuring vents."
+    },
+    "zh-CN": {
+      "title": "在统一配色中叠搭床品",
+      "content": "先选适合床垫尺寸的基础床品，再增加可洗床盖和一条强调色盖毯。松散织物远离暖气，避免覆盖通风口。"
+    }
+  },
+  {
+    "id": "zones",
+    "topic": "living_dining",
+    "en": {
+      "title": "Unify separate living and dining zones",
+      "content": "Use a shared palette or repeat one material across zones, then give each zone a distinct focal light. Leave space behind dining chairs and keep the path between the two zones clear."
+    },
+    "zh-CN": {
+      "title": "统一客厅和餐区",
+      "content": "在两个分区使用共享色盘或重复同一种材质，再分别安排视觉焦点和照明。给餐椅留出后撤空间，保证客餐之间的路线畅通。"
+    }
+  },
+  {
+    "id": "bathroom-textiles",
+    "topic": "bathroom",
+    "en": {
+      "title": "Refresh a bathroom with washable textiles",
+      "content": "Use a coordinated bath mat, towels and shower curtain where appropriate. Use washable materials and place storage where it can dry. Keep ordinary plug-in lamps out of the bathroom."
+    },
+    "zh-CN": {
+      "title": "用可清洗织物更新浴室",
+      "content": "根据布局搭配浴室垫、毛巾和浴帘，选择可清洗材质，把收纳放在容易干燥的位置。浴室内避免使用普通插电式灯具。"
+    }
+  }
+]

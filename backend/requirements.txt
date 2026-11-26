@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pillow
+python-multipart
+httpx
+langgraph
+jsonschema
+websockets>=15
+python-dotenv>=1
